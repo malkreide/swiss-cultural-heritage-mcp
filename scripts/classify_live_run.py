@@ -53,10 +53,25 @@ Einordnung reicht den Grund durch, statt einen zu konstruieren. Sie sieht dann
 auch nicht ins XML — ein liegengebliebener Report aus einem frueheren Schritt
 belegt nichts ueber einen Lauf, der nicht stattgefunden hat.
 
+WAS GEFALLEN IST, GEHOERT INS ISSUE
+-----------------------------------
+Issue #121 (5.12.2026) sagte: Die Live-Tests sind fehlgeschlagen, hier der
+Link. Welcher Test, gegen welche Quelle, mit welcher Meldung — nichts davon.
+Ob Memobase kurz weg war oder ein Schema gebrochen ist, stand erst im Log des
+Laufs, und genau diese Frage entscheidet, ob jemand etwas tun muss.
+
+Das XML kennt die Antwort schon: Jeder gefallene Test hat dort ein
+`<failure>` oder `<error>` mit `message`. `--befunde DATEI` schreibt daraus
+eine Markdown-Liste, die der Workflow ins Issue und ins Log setzt. Jede
+Meldung steht einzeilig, gekuerzt und als Code-Span: Sie kann Text der Quelle
+enthalten, und in einem Code-Span wird daraus weder ein Link noch eine
+@-Erwaehnung noch HTML.
+
 Aufruf:
     python scripts/classify_live_run.py live-report.xml
     python scripts/classify_live_run.py live-report.xml --pytest-exit 1
     python scripts/classify_live_run.py live-report.xml --not-started "kein Secret"
+    python scripts/classify_live_run.py live-report.xml --befunde live-befunde.md
 
 Gibt `state=...` und `reason=...` auf stdout aus und haengt beides an
 `$GITHUB_OUTPUT` an, wenn die Variable gesetzt ist. Der Exit-Code ist immer 0:
@@ -132,6 +147,50 @@ def classify(
     return CLEAR, f"{tests - skipped} von {tests} Test(s) ausgefuehrt, alle gruen"
 
 
+# Lang genug fuer «ToolError: Fehler: Alle angefragten Quellen sind derzeit
+# nicht erreichbar.» samt Modulpfad, kurz genug, dass ein Assertion-Diff ueber
+# eine ganze Antwort der Quelle das Issue nicht fuellt.
+MAX_ZEICHEN = 300
+
+KEINE_EINZELBEFUNDE = (
+    "_Das XML zaehlt Fehlschlaege, nennt aber keinen einzelnen Test — "
+    "Einzelheiten im Log des Laufs._"
+)
+
+
+def befunde(report: Path) -> list[tuple[str, str]]:
+    """(Test, Meldung) fuer jedes `<failure>` und `<error>` im JUnit-XML.
+
+    Der Test heisst wie im XML, `classname.name`; eine Umrechnung in die
+    pytest-Node-ID muesste raten, wo das Modul endet und die Klasse beginnt.
+    """
+    try:
+        root = ET.parse(report).getroot()
+    except (ET.ParseError, OSError):
+        return []
+    gefunden = []
+    for case in root.iter("testcase"):
+        test = ".".join(t for t in (case.get("classname"), case.get("name")) if t)
+        for befund in case:
+            if befund.tag in ("failure", "error"):
+                gefunden.append((test, befund.get("message") or befund.text or ""))
+    return gefunden
+
+
+def _code_span(text: str) -> str:
+    """Einzeilig, gekuerzt, ohne Backtick — damit nichts aus dem Span ausbricht."""
+    flach = " ".join(text.split()).replace("`", "'")
+    if len(flach) > MAX_ZEICHEN:
+        flach = flach[: MAX_ZEICHEN - 1].rstrip() + "…"
+    return f"`{flach}`" if flach else "_(ohne Angabe)_"
+
+
+def befunde_markdown(liste: list[tuple[str, str]]) -> str:
+    if not liste:
+        return KEINE_EINZELBEFUNDE + "\n"
+    return "".join(f"- {_code_span(test)}: {_code_span(meldung)}\n" for test, meldung in liste)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="classify_live_run")
     ap.add_argument("report", type=Path, help="Pfad zum JUnit-XML von pytest")
@@ -141,11 +200,23 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Grund, warum pytest gar nicht erst aufgerufen wurde. Setzt `unknown`.",
     )
+    ap.add_argument(
+        "--befunde",
+        type=Path,
+        default=None,
+        help="Schreibt bei `finding` die gefallenen Tests als Markdown-Liste hierhin.",
+    )
     args = ap.parse_args(argv)
 
     state, reason = classify(args.report, args.pytest_exit, args.not_started)
     print(f"state={state}")
     print(f"reason={reason}")
+
+    # Nur bei `finding`: Bei `clear` gibt es nichts zu nennen, und bei
+    # `unknown` belegt der Report nichts — ein Fehlschlag daraus waere aus
+    # einem Lauf, der nicht stattgefunden hat.
+    if args.befunde is not None and state == FINDING:
+        args.befunde.write_text(befunde_markdown(befunde(args.report)), encoding="utf-8")
 
     out = os.environ.get("GITHUB_OUTPUT")
     if out:

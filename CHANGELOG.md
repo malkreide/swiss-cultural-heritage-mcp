@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Das Nightly-Issue nennt, was gefallen ist.** Issue #121 (5.12.2026)
+  enthielt nur den Link zum Lauf; dass Memobase viermal mit HTTP 503
+  geantwortet hatte und kein Schema gebrochen war, stand erst im Log.
+  `scripts/classify_live_run.py --befunde DATEI` liest jetzt jedes
+  `<failure>` und `<error>` aus dem JUnit-XML und schreibt Test und Meldung
+  als Markdown-Liste — einzeilig, auf 300 Zeichen gekürzt, als Code-Span,
+  damit Text der Quelle weder Link noch @-Erwähnung wird. Der Workflow setzt
+  die Liste ins Issue, ins Log von «Ergebnis durchreichen» und in die
+  Zusammenfassung des Laufs. Die Tests lassen pytest selbst ein XML
+  schreiben, statt eines von Hand anzunehmen.
+
 - **Ein rotes `main` öffnet ein Issue** (`.github/workflows/main-rot.yml`).
   Nach jedem CI-Lauf entscheidet `scripts/main_ci_status.py`: Rot auf der
   Spitze des Standard-Branches öffnet ein Issue mit Label `main-rot` oder
@@ -124,6 +135,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lesen, nicht den Code») traegt ohne ihn.
 
 ### Fixed
+
+- **Zwei Stellen behaupteten, der Nightly-Lauf bleibe grün.** Der Kopf von
+  `nightly-live.yml` («The job itself stays green by design») und
+  `CLAUDE.md` («statt den Lauf rot zu färben») widersprachen dem Schritt
+  «Ergebnis durchreichen», der bei jedem Befund mit `exit 1` endet. Beide
+  beschreiben jetzt, was passiert. Aus dem Issue-Text fällt die Liste der
+  Quellen: Sie nannte SIK-ISEA, opendata.swiss und die Nationalbibliothek,
+  nicht aber Memobase und Dodis, die nach ihr dazukamen. Welche Quelle
+  betroffen ist, sagt jetzt der Testname.
 
 - **Eine hängende Anfrage wird abgebrochen und wiederholt, statt den
   Aufruf zu beenden.** Die geplanten Live-Läufe 184 und 185 (21. und
