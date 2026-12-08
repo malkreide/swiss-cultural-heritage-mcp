@@ -1,9 +1,11 @@
 name: Nightly Live Tests
 
 # Runs the @pytest.mark.live suite against the real upstream APIs once per day
-# to catch schema drift and silent breaking changes. Upstream failures do NOT
-# fail this workflow — instead a GitHub issue is opened (or updated) so a
-# maintainer can investigate. The job itself stays green by design.
+# to catch schema drift and silent breaking changes. A failing test opens (or
+# comments on) a GitHub issue labelled `nightly-live-failure`, listing each
+# failed test with its message, AND turns the job red. A run that measured
+# nothing (`unknown`) turns red without an issue. Nothing closes the issue
+# automatically: one green run does not explain a red one.
 #
 # Audit reference: OPS-001 (test strategy).
 
@@ -43,20 +45,26 @@ jobs:
       # `outcome == 'failure'` kennt rot und nicht rot. Ein Live-Lauf hat drei
       # Antworten, und die dritte zaehlt: Ein gescheitertes `pip install`, ein
       # Timeout oder eine umbenannte Marke sind NICHT dasselbe wie ein
-      # Schemawechsel bei SIK-ISEA, opendata.swiss oder der Nationalbibliothek.
-      # Das Issue darunter zaehlt genau diese Ursachen auf und behauptete damit
-      # bei jedem roten Lauf eine davon — auch dann, wenn die Suite gar nicht
-      # erst gelaufen war.
+      # Schemawechsel bei einer Quelle. Das Issue darunter zaehlt moegliche
+      # Ursachen auf und behauptete damit bei jedem roten Lauf eine davon —
+      # auch dann, wenn die Suite gar nicht erst gelaufen war.
       #
       # Und die andere Richtung: Ueberspringt die Suite jeden Test, endet pytest
       # mit 0, `outcome` ist `success`, und der Lauf sah aus wie eine bestandene
-      # Pruefung gegen drei Quellen, von denen keine gefragt wurde.
+      # Pruefung gegen Quellen, von denen keine gefragt wurde.
+      #
+      # `--befunde` schreibt die gefallenen Tests samt Meldung in
+      # live-befunde.md; das Issue und «Ergebnis durchreichen» lesen sie dort.
+      # Issue #121 (5.12.2026) nannte weder Test noch Quelle noch Meldung, und
+      # ob Memobase kurz weg war oder ein Schema brach, stand erst im Log.
+      # Den Dateinamen haelt tests/test_classify_live_run.py an allen drei
+      # Stellen gleich.
       - name: Ergebnis einordnen
         id: verdict
         env:
           PYTEST_EXIT: ${{ steps.livetests.outputs.pytest_exit }}
         run: |
-          args=(live-report.xml)
+          args=(live-report.xml --befunde live-befunde.md)
           if [ -n "$PYTEST_EXIT" ]; then
             args+=(--pytest-exit "$PYTEST_EXIT")
           fi
@@ -69,15 +77,35 @@ jobs:
           script: |
             const label = 'nightly-live-failure';
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            // Fehlt die Datei, steht das im Issue, statt dass der Schritt
+            // scheitert und gar kein Issue aufgeht.
+            let befunde;
+            try {
+              befunde = require('fs')
+                .readFileSync(`${process.env.GITHUB_WORKSPACE}/live-befunde.md`, 'utf8')
+                .trim();
+            } catch (e) {
+              befunde = '_Keine Liste der gefallenen Tests übergeben — siehe Workflow-Lauf._';
+            }
+            // Keine Liste der Quellen hier: Die alte nannte drei von fünf,
+            // weil Memobase und Dodis nach ihr dazukamen. Welche Quelle
+            // betroffen ist, sagt der Testname.
             const body = [
               'Die nächtlichen Live-Tests gegen die Upstream-APIs sind fehlgeschlagen.',
               '',
               `- Workflow-Lauf: ${runUrl}`,
               `- Zeitpunkt: ${new Date().toISOString()}`,
               '',
+              'Gefallen:',
+              '',
+              befunde,
+              '',
               'Mögliche Ursachen: Schema-Änderung, geänderter Endpoint, Rate-Limit',
-              'oder temporäre Nichterreichbarkeit einer Quelle (SIK-ISEA,',
-              'opendata.swiss, Nationalbibliothek).',
+              'oder temporäre Nichterreichbarkeit der Quelle hinter dem Test. Ein',
+              '`AssertionError` deutet eher auf ein geändertes Schema; «nicht',
+              'erreichbar», «nicht verfügbar», «Rate-Limit» oder «Zeitüberschreitung»',
+              'auf eine Quelle, die auch nach den Wiederholungen des Servers nicht',
+              'geantwortet hat.',
             ].join('\n');
             const existing = await github.rest.issues.listForRepo({
               owner: context.repo.owner,
@@ -121,4 +149,9 @@ jobs:
         run: |
           echo "Live-Suite: $LIVE_STATE"
           echo "$LIVE_REASON"
+          # Hier landet, wer dem roten Haken folgt — also hier auch die Liste.
+          if [ -f live-befunde.md ]; then
+            cat live-befunde.md
+            cat live-befunde.md >> "$GITHUB_STEP_SUMMARY"
+          fi
           exit 1

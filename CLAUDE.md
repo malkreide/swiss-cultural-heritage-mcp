@@ -107,11 +107,19 @@ Commit wie den Bump neu erzeugen mit
 `PYTHONPATH=src python scripts/pin_tools.py`.
 
 **Live-Tests laufen geplant.** `.github/workflows/nightly-live.yml` fährt
-`PYTHONPATH=src pytest tests/ -m live` täglich um 04:17 UTC (cron
-`17 4 * * *`) und öffnet bei Upstream-Fehlern ein Issue mit Label
-`nightly-live-failure`, statt den Lauf rot zu färben. DRIFT-005 ist damit
-erfüllt — Live-Tests sind nicht bloss per `-m "not live"` ausgeschlossen.
-Ein offenes `nightly-live-failure`-Issue vor der Arbeit prüfen.
+`PYTHONPATH=src pytest tests/ -m live` täglich (cron `17 4 * * *`; den
+Termin hält GitHub nicht ein — vom 23.11. bis 6.12.2026 starteten die
+Läufe zwischen 03:53 und 22:44 UTC). DRIFT-005 ist damit erfüllt —
+Live-Tests sind nicht bloss per `-m "not live"` ausgeschlossen.
+
+Fällt ein Test, öffnet oder ergänzt der Lauf ein Issue mit Label
+`nightly-live-failure`, das jeden gefallenen Test mit seiner Meldung nennt,
+**und** wird rot. Ein Lauf, der nichts gemessen hat (`unknown`), wird rot
+ohne Issue. Bis zum 8.12.2026 stand hier «statt den Lauf rot zu färben» —
+seit «Ergebnis durchreichen» mit `exit 1` endet, war das falsch. Kein
+Schritt schliesst das Issue: Ein grüner Folgelauf erklärt den roten nicht,
+das macht ein Mensch mit Begründung. Ein offenes
+`nightly-live-failure`-Issue vor der Arbeit prüfen.
 
 **Ein rotes `main` öffnet ein Issue.** `.github/workflows/main-rot.yml` läuft
 nach jedem CI-Lauf und öffnet bei Rot auf der Spitze des Standard-Branches ein
