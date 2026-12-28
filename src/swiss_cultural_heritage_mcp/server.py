@@ -88,7 +88,10 @@ class Settings(BaseSettings):
     #   Memobase = Linked-Open-Data-API (JSON-LD/Hydra, RiC-O), No-Auth.
     #   Dodis    = JSON-REST (Solr-Backend der neuen Angular-App), No-Auth.
     memobase_api: str = "https://api.memobase.ch"
-    dodis_api: str = "https://beta.dodis.ch/api"
+    #   Host seit dem Ende der Beta `dodis.ch`; `beta.dodis.ch` leitet mit 301
+    #   dorthin um (Nightly 2026-12-22). Der GET scheiterte an der Allow-List,
+    #   der POST folgt bewusst keinem Redirect.
+    dodis_api: str = "https://dodis.ch/api"
 
     # HTTP-Verhalten
     http_timeout: float = 30.0
@@ -141,7 +144,7 @@ class Settings(BaseSettings):
             "ckan.opendata.swiss",
             "helveticat.nb.admin.ch",
             "api.memobase.ch",
-            "beta.dodis.ch",
+            "dodis.ch",
         }
     )
 
