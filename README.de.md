@@ -249,7 +249,7 @@ No-Auth-, standardisierte Schnittstelle und sind angebunden:
 | Quelle | Ergebnis | Grund |
 |--------|----------|-------|
 | **Memobase** | ✅ angebunden | Linked-Open-Data-API (`api.memobase.ch`, JSON-LD/Hydra); Volltextsuche via `?q=`, Einzelrecord via `/record/<id>`; Paginierung via `offset`/`size`. Metadaten offen; Digitalisate mit objekteigenen `rightsstatements.org`-Rechten (z. B. «In Copyright», Zugang «onsite»). |
-| **Dodis** | ✅ angebunden | JSON-REST/Solr (`beta.dodis.ch/api`): Suche via `POST /api/solr/query`, Objekt via `GET /api/solr/full/<id>`; stabile Permalinks `dodis.ch/<id>`. Metadaten offen (Zitierpflicht); Dokumente mit dokumenteigenen Rechten (TEI/PDF hinter dem Permalink). |
+| **Dodis** | ✅ angebunden | JSON-REST/Solr (`dodis.ch/api`): Suche via `POST /api/solr/query`, Objekt via `GET /api/solr/full/<id>`; stabile Permalinks `dodis.ch/<id>`. Metadaten offen (Zitierpflicht); Dokumente mit dokumenteigenen Rechten (TEI/PDF hinter dem Permalink). |
 | **Bundesarchiv** | ⛔ nicht angebunden | Das `recherche.bar.admin.ch`-Backend (CMI AIS) liegt hinter **eIAM**-Login und **Google reCAPTCHA** — ohne Session-Emulation nicht maschinell zugänglich (fragil, gegen die Betreiberabsicht). |
 | **Landesmuseum** | ⛔ nicht angebunden | `sammlung.nationalmuseum.ch` hat **keine öffentliche API** (nur eine interne, undokumentierte Ajax/HTML-Fläche) — Anbindung nur per Scraping, was die Resilienz-Leitplanken verletzt. |
 

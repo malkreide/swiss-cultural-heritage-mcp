@@ -1968,7 +1968,21 @@ class TestListHeritageCollections:
 class TestHeritageEgress:
     def test_new_hosts_allow_listed(self):
         assert "api.memobase.ch" in ALLOWED_HOSTS
-        assert "beta.dodis.ch" in ALLOWED_HOSTS
+        assert "dodis.ch" in ALLOWED_HOSTS
+
+    def test_dodis_beta_host_is_gone(self):
+        """`beta.dodis.ch` leitet nur noch um; ein Rest davon waere tot."""
+        assert httpx.URL(DODIS_API).host == "dodis.ch"
+        assert "beta.dodis.ch" not in ALLOWED_HOSTS
+
+    @respx.mock
+    async def test_dodis_host_reachable_via_http_get(self):
+        route = respx.get("https://dodis.ch/api/solr/full/44755").mock(
+            return_value=httpx.Response(200, json={"id": "44755"})
+        )
+        resp = await _http_get(f"{DODIS_API}/solr/full/44755")
+        assert route.called
+        assert resp.status_code == 200
 
     def test_assert_allowed_accepts_new_upstreams(self):
         _assert_allowed(f"{MEMOBASE_API}/")

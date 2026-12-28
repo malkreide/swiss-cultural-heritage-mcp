@@ -69,7 +69,8 @@ Sie lassen sich nicht auf Zuruf aufzeichnen und sind als Erfindung in Ordnung.
 ## `dodis_1.json`
 
 - **Werkzeuge:** `search_heritage`
-- **Schluessel:** `https://beta.dodis.ch/api/solr/query`
+- **Schluessel:** `https://dodis.ch/api/solr/query`
+- **Aufgezeichnet unter:** `beta.dodis.ch`, vor dem Umzug auf `dodis.ch`; nur der Host im Schluessel ist nachgefuehrt
 - **Auswahl:** 3 von 5 Listeneintraegen (je Liste die ersten 3), aus 1557 Bytes Rohantwort
 - **Groesse:** 1247 Bytes
 - **SHA-256:** `329ed69c45558570e502694ce1621106850f3da049d32dfc55e36b6c2eee48ea`
@@ -85,7 +86,8 @@ Sie lassen sich nicht auf Zuruf aufzeichnen und sind als Erfindung in Ordnung.
 ## `item_dodis_1.json`
 
 - **Werkzeuge:** `get_heritage_item`
-- **Schluessel:** `https://beta.dodis.ch/api/solr/full/G27`
+- **Schluessel:** `https://dodis.ch/api/solr/full/G27`
+- **Aufgezeichnet unter:** `beta.dodis.ch`, vor dem Umzug auf `dodis.ch`; nur der Host im Schluessel ist nachgefuehrt
 - **Auswahl:** 6 von 21 Listeneintraegen (je Liste die ersten 3), aus 1796 Bytes Rohantwort
 - **Groesse:** 989 Bytes
 - **SHA-256:** `c8490a549f138c750096010292dc8c9da206cd33380c6f9a363de1fac9626e4d`

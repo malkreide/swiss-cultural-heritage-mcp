@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dodis antwortet wieder.** Die Schnittstelle ist von `beta.dodis.ch` nach
+  `dodis.ch` umgezogen; der alte Host antwortet mit 301. Der Abruf eines
+  Dokuments scheiterte an der Egress-Allow-List («Host nicht in Allow-List:
+  dodis.ch»), die Suche daran, dass ein POST keinem Redirect folgt. Basis-URL
+  und Allow-List nennen jetzt `dodis.ch`, `beta.dodis.ch` ist entfernt. Die
+  Pfade unter `/api` sind unverändert. Nightly rot seit 22.12.2026 (#123).
+
 ### Added
 
 - **Das Nightly-Issue nennt, was gefallen ist.** Issue #121 (5.12.2026)
