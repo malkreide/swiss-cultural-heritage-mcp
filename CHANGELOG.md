@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-28
+
+Wichtigster Punkt: Dodis und die Nationalbibliothek (Helveticat) liefern wieder
+Ergebnisse. Für Clients sichtbar sind zudem der neue `serverInfo.name` und zwei
+korrigierte Tool-Beschreibungen, siehe «Changed».
+
 ### Fixed
 
 - **Dodis antwortet wieder.** Die Schnittstelle ist von `beta.dodis.ch` nach
