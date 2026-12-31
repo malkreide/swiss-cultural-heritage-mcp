@@ -141,7 +141,7 @@ async def test_sikart_suche_uebersteht_einen_haenger(kurze_uhr, monkeypatch) -> 
         md = await heritage_search_artists(ArtistSearchInput(query="Giacometti", limit=5))
 
     assert aufrufe == 2
-    erster = aufgezeichnet["result"]["records"][0]["HAUPTNR"]
+    erster = aufgezeichnet["result"]["records"][0]["ID"]
     assert f"`{erster}`" in md
 
 

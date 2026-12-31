@@ -47,7 +47,7 @@ Hier finden Sie praxisnahe Anwendungsbeispiele für verschiedene Zielgruppen.
 **Biografische Recherche zu bekannten Persönlichkeiten**
 «Suche alle verfügbaren biografischen Informationen zur Künstlerin Sophie Taeuber-Arp.»
 → `heritage_search_artists(query="Sophie Taeuber-Arp")`
-→ `heritage_get_artist(artist_id="<HAUPTNR aus dem Suchergebnis>")`
+→ `heritage_get_artist(artist_id="<ID aus dem Suchergebnis>")`
 *Warum nützlich:* Interessierte Bürgerinnen und Bürger erhalten direkten, verlässlichen Zugang zu den kuratierten Lebensdaten bedeutender Schweizer Persönlichkeiten.
 
 **Quellenübergreifende Kulturrecherche**

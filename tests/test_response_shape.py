@@ -140,8 +140,12 @@ def test_every_ckan_read_goes_through_the_helper():
 
     source = Path(__file__).parent.parent / "src" / "swiss_cultural_heritage_mcp" / "server.py"
     body = source.read_text(encoding="utf-8").split('"""', 3)[-1]
-    calls = body.count("_ckan_result(")
-    assert calls >= 6, f"erwartet: mindestens 6 Aufrufstellen, gefunden: {calls}"
+    # Ohne die `def`-Zeilen. SIKART liest seit dem 31.12.2026 über
+    # `_sikart_records`, das selbst einmal `_ckan_result` ruft: drei
+    # SIKART-Stellen plus drei direkte ergeben weiterhin sechs.
+    sikart = body.count("_sikart_records(") - body.count("def _sikart_records(")
+    direkt = body.count("_ckan_result(") - body.count("def _ckan_result(") - 1
+    assert (sikart, direkt) == (3, 3), f"SIKART {sikart}, direkt {direkt} statt je 3"
 
 
 # --- Die zweite Quelle: Dodis (Solr) -----------------------------------------

@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **SIKART zeigt wieder Namen, IDs und Profile.** Die Quelle hat zwischen dem
+  20.09. und dem 31.12.2026 ihre Spalten umbenannt (`HAUPTNR` → `ID`,
+  `NAME`/`VORNAME` → `VORNAME_NACHNAME`, `SIKART_LINK` → `PERMALINK`, Geburt und
+  Tod → `STARTDATUM`/`ENDDATUM` mit Typangabe). `heritage_get_artist` scheiterte
+  deshalb an jeder ID mit HTTP 409, und `heritage_search_artists` sowie
+  `heritage_cross_search` nannten in der Markdown-Ansicht jede Person
+  «(Unbekannt)». Das Profil zeigt neu auch die Wikidata-ID.
+- **Ein weiterer Spaltenwechsel fällt auf.** Fehlt die Schlüsselspalte, melden
+  die SIKART-Werkzeuge einen Schema-Fehler statt namenloser Treffer. Ein neuer
+  Live-Test ruft nachts ein Profil ab; bisher prüfte keiner diesen Weg.
+- **Eine nicht numerische `artist_id`** ergibt eine Fehlermeldung, die sagt,
+  woher die ID kommt.
+
+### Changed
+
+- Tool-Pin neu erzeugt: Die Beschreibung von `heritage_get_artist` nennt das
+  Feld `ID` statt `HAUPTNR`. Name, Parameter und Annotationen sind unverändert.
+
 ## [0.6.1] - 2026-12-28
 
 Wichtigster Punkt: Dodis und die Nationalbibliothek (Helveticat) liefern wieder

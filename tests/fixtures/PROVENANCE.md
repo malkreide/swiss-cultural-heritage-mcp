@@ -1,6 +1,10 @@
 # Herkunft der Fixtures
 
 Aufgezeichnet am **2026-09-20** mit `PYTHONPATH=src python scripts/record_fixtures.py`.
+Ausnahme: `artists_1.json`, `artist_detail_1.json` und `cross_search_1.json`
+stammen vom **2026-12-31**. SIKART hatte in der Zwischenzeit die Spalten
+umbenannt. Sie wurden mit denselben URLs per `curl` geholt, nicht ueber den
+Client des Servers, und danach gleich gekuerzt wie die uebrigen.
 
 Eine Antwort je **Abfrage**, nicht je Endpunkt: vier Quellen — SIKART/CKAN,
 Memobase, Dodis, Nationalbibliothek —, aber mehr Abfrageformen als Hosts.
@@ -29,26 +33,26 @@ Sie lassen sich nicht auf Zuruf aufzeichnen und sind als Erfindung in Ordnung.
 ## `artist_detail_1.json`
 
 - **Werkzeuge:** `heritage_get_artist`
-- **Schluessel:** `https://ckan.opendata.swiss/api/3/action/datastore_search?resource_id=ef3a9fd2-2fb3-49ee-bfba-75d58e40b2ea&filters=%7B%22HAUPTNR%22%3A+%224005571%22%7D&limit=1`
-- **Auswahl:** 4 von 28 Listeneintraegen (je Liste die ersten 3), aus 2453 Bytes Rohantwort
-- **Groesse:** 2034 Bytes
-- **SHA-256:** `4a35dabd274d69a1ef64491580223d65f1e89e97bb4baa4efce70c907403c08f`
+- **Schluessel:** `https://ckan.opendata.swiss/api/3/action/datastore_search?resource_id=ef3a9fd2-2fb3-49ee-bfba-75d58e40b2ea&filters=%7B%22ID%22%3A+4005571%7D&limit=1`
+- **Auswahl:** 4 von 23 Listeneintraegen (je Liste die ersten 3), aus 2325 Bytes Rohantwort
+- **Groesse:** 2026 Bytes
+- **SHA-256:** `1bbe56c06efbd91bd2db665ac19862cb54f32761b60524107dc7f294bae0d00f`
 
 ## `artists_1.json`
 
 - **Werkzeuge:** `heritage_search_artists`
 - **Schluessel:** `https://ckan.opendata.swiss/api/3/action/datastore_search?resource_id=ef3a9fd2-2fb3-49ee-bfba-75d58e40b2ea&limit=5&offset=0&q=Giacometti`
-- **Auswahl:** 6 von 33 Listeneintraegen (je Liste die ersten 3), aus 5730 Bytes Rohantwort
-- **Groesse:** 4280 Bytes
-- **SHA-256:** `38eb506eafef927440daf564c14c643f07f81889e878bac8fc31648f3b76ee44`
+- **Auswahl:** 6 von 28 Listeneintraegen (je Liste die ersten 3), aus 5598 Bytes Rohantwort
+- **Groesse:** 4194 Bytes
+- **SHA-256:** `c623a07f2e7a05dac3cb5182dd0d9dad366de0c8b45b839e3b40b3616a773aee`
 
 ## `cross_search_1.json`
 
 - **Werkzeuge:** `heritage_cross_search`
 - **Schluessel:** `https://ckan.opendata.swiss/api/3/action/datastore_search?resource_id=ef3a9fd2-2fb3-49ee-bfba-75d58e40b2ea&q=Sammlung&limit=3`
-- **Auswahl:** 6 von 31 Listeneintraegen (je Liste die ersten 3), aus 4352 Bytes Rohantwort
-- **Groesse:** 4486 Bytes
-- **SHA-256:** `2eeec5b3e9be0987b8a0e4391dbf1a66bc74c49b88de4a9ab34c3b97c1c26367`
+- **Auswahl:** 6 von 26 Listeneintraegen (je Liste die ersten 3), aus 4025 Bytes Rohantwort
+- **Groesse:** 4179 Bytes
+- **SHA-256:** `275d2d01ca1c7b63f9f644e111093fa0c0a4a06b9bebd7fe7811f511c6e93994`
 
 ## `cross_search_2.xml`
 

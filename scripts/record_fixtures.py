@@ -329,8 +329,8 @@ def _ids_aus(nach_schluessel: dict[str, Antwort]) -> dict[str, str]:
     for antwort in nach_schluessel.values():
         if antwort.dateiname.startswith("artists_"):
             zeilen = json.loads(antwort.text).get("result", {}).get("records") or []
-            if zeilen and zeilen[0].get("HAUPTNR"):
-                ids.setdefault("artist", str(zeilen[0]["HAUPTNR"]))
+            if zeilen and zeilen[0].get(server.SIKART_ID_FIELD):
+                ids.setdefault("artist", str(zeilen[0][server.SIKART_ID_FIELD]))
         elif antwort.dateiname.startswith("helveticat_"):
             # Aus der SRU-Antwort, ueber denselben Parser, den auch der Server
             # nimmt: sonst belegte das Paar nur, dass zwei Stellen dieselbe

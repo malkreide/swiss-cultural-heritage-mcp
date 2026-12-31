@@ -1356,12 +1356,38 @@ def _normalize_ckan_title(title) -> str:
 # serverseitiger Volltextsuche und Paginierung.
 
 
+# Spaltennamen am 31.12.2026 an der Live-Antwort abgelesen. Bis mindestens zum
+# 20.09.2026 (alte Aufzeichnung) hiess die Nummer `HAUPTNR`, der Name stand in
+# `NAME`/`VORNAME`, der Link in `SIKART_LINK`.
+SIKART_ID_FIELD: Final[str] = "ID"
+
+_KANTONE: Final[frozenset[str]] = frozenset(
+    "AG AI AR BE BL BS FR GE GL GR JU LU NE NW OW SG SH SO SZ TG TI UR VD VS ZG ZH".split()
+)
+
+
+def _sikart_records(data: dict) -> tuple[list[dict], int]:
+    """Liest Records und Gesamtzahl und prüft, ob die Schlüsselspalte noch da ist.
+
+    Der Spaltenwechsel vom Herbst 2026 fiel an der Suche nicht auf: Sie
+    antwortete weiter ohne Fehler, nur stand bei jeder Person «(Unbekannt)» und
+    als ID «—». Eine fehlende Schlüsselspalte ist deshalb ein Fehler der Quelle
+    und kein Eintrag ohne Nummer.
+    """
+    result = _ckan_result(data, "datastore_search", "records")
+    records = result["records"]
+    if records and SIKART_ID_FIELD not in records[0]:
+        raise UpstreamSchemaError(
+            f"SIKART-Datensatz ohne Spalte «{SIKART_ID_FIELD}» — die Quelle hat ihr "
+            f"Schema geändert. Vorhanden: {', '.join(sorted(records[0]))}"
+        )
+    return records, result.get("total", len(records))
+
+
 def _artist_full_name(rec: dict) -> str:
-    """Setzt Vor- und Nachname eines SIKART-Records zusammen."""
-    name = (rec.get("NAME") or "").strip()
-    vorname = (rec.get("VORNAME") or "").strip()
-    full = f"{vorname} {name}".strip()
-    return full or (rec.get("NAMIDENT") or "").strip() or "(Unbekannt)"
+    """Name eines SIKART-Records, «Vorname Nachname»."""
+    full = (rec.get("VORNAME_NACHNAME") or "").strip()
+    return full or (rec.get("NACHNAME_VORNAME") or "").strip() or "(Unbekannt)"
 
 
 def _artist_lifespan(rec: dict) -> str:
@@ -1369,10 +1395,19 @@ def _artist_lifespan(rec: dict) -> str:
     lebensdaten = (rec.get("LEBENSDATEN") or "").strip()
     if lebensdaten:
         return lebensdaten
-    birth = (rec.get("GEBURTSJAHR") or "").strip()
-    death = (rec.get("STERBEJAHR") or "").strip()
-    if birth or death:
-        return f"{birth or '?'}–{death or '?'}"
+    start = (rec.get("STARTDATUM") or "").strip()
+    end = (rec.get("ENDDATUM") or "").strip()
+    if start or end:
+        return f"{start or '?'}–{end or '?'}"
+    return ""
+
+
+def _artist_canton(rec: dict) -> str:
+    """Kantonskürzel aus «Davos (GR)»; Ausland («Paris (FRA)») ergibt nichts."""
+    for field in ("STARTORT", "ENDORT"):
+        match = re.search(r"\(([A-Z]{2})\)\s*$", rec.get(field) or "")
+        if match and match.group(1) in _KANTONE:
+            return match.group(1)
     return ""
 
 
@@ -1454,9 +1489,7 @@ async def heritage_search_artists(params: ArtistSearchInput) -> ResultEnvelope |
             data = resp.json()
             if not data.get("success"):
                 raise ValueError("CKAN-DataStore-Anfrage fehlgeschlagen.")
-            res = _ckan_result(data, "datastore_search", "records")
-            recs = res["records"]
-            return recs, res.get("total", len(recs))
+            return _sikart_records(data)
 
         q_terms = [t for t in (params.query, params.region) if t]
         records, total = await _query(" ".join(q_terms) if q_terms else None)
@@ -1507,15 +1540,15 @@ async def heritage_search_artists(params: ArtistSearchInput) -> ResultEnvelope |
             lifespan_line = _artist_lifespan(rec)
             if lifespan_line:
                 meta.append(f"**Lebensdaten:** {lifespan_line}")
-            canton = (rec.get("GEBURTSKANTON") or rec.get("STERBEKANTON") or "").strip()
+            canton = _artist_canton(rec)
             if canton:
                 meta.append(f"**Kanton:** {canton}")
-            meta.append(f"**SIKART-ID:** `{rec.get('HAUPTNR', '—')}`")
+            meta.append(f"**SIKART-ID:** `{rec[SIKART_ID_FIELD]}`")
             lines.append("  ·  ".join(meta))
             vita = (rec.get("VITAZEILE") or "").strip()
             if vita:
                 lines.append(f"*{vita}*")
-            link = (rec.get("SIKART_LINK") or "").strip()
+            link = (rec.get("PERMALINK") or "").strip()
             if link:
                 lines.append(f"[SIKART-Eintrag]({link})")
             lines.append("")
@@ -1537,7 +1570,7 @@ class ArtistDetailInput(BaseModel):
     artist_id: str = Field(
         ...,
         min_length=1,
-        description="SIKART-ID (HAUPTNR aus heritage_search_artists, z. B. '4023584')",
+        description="SIKART-ID (Feld «ID» aus heritage_search_artists, z. B. '4023423')",
     )
     response_format: ResponseFormat = Field(default=ResponseFormat.MARKDOWN)
 
@@ -1558,19 +1591,26 @@ async def heritage_get_artist(params: ArtistDetailInput) -> ResultEnvelope | str
 
     Args:
         params (ArtistDetailInput):
-            - artist_id (str): SIKART-ID (HAUPTNR aus heritage_search_artists)
+            - artist_id (str): SIKART-ID (Feld «ID» aus heritage_search_artists)
             - response_format: 'markdown' oder 'json'
 
     Returns:
         str: Vollständiges Profil mit Lebensdaten, Orten, Kurzbiografie und Links.
     """
     try:
+        # Die Spalte ist numerisch. Ohne diese Prüfung fiele `int()` mit einer
+        # Meldung, die der aufrufenden Seite nicht sagt, woher die ID kommt.
+        if not re.fullmatch(r"[0-9]{1,18}", params.artist_id):
+            raise ValueError(
+                f"Ungültige SIKART-ID «{params.artist_id}» — erwartet wird eine Zahl. "
+                "`heritage_search_artists` liefert sie im Feld «ID»."
+            )
         resp = await _fetch_with_retry(
             lambda: _http_get(
                 f"{CKAN_API}/datastore_search",
                 params={
                     "resource_id": SIKART_RESOURCE_ID,
-                    "filters": json.dumps({"HAUPTNR": params.artist_id}),
+                    "filters": json.dumps({SIKART_ID_FIELD: int(params.artist_id)}),
                     "limit": 1,
                 },
             )
@@ -1580,7 +1620,7 @@ async def heritage_get_artist(params: ArtistDetailInput) -> ResultEnvelope | str
         if not data.get("success"):
             _raise_tool_error(ValueError("CKAN-DataStore-Anfrage fehlgeschlagen."))
 
-        records = _ckan_result(data, "datastore_search", "records")["records"]
+        records, _ = _sikart_records(data)
         if not records:
             return f"Keine Daten gefunden für SIKART-ID `{params.artist_id}`."
 
@@ -1595,20 +1635,19 @@ async def heritage_get_artist(params: ArtistDetailInput) -> ResultEnvelope | str
         ]
         field_map = [
             ("LEBENSDATEN", "Lebensdaten"),
-            ("GEBURTSDATUM", "Geburtsdatum"),
-            ("GEBURTSORT", "Geburtsort"),
-            ("GEBURTSKANTON", "Geburtskanton"),
-            ("GEBURTSLAND", "Geburtsland"),
-            ("STERBEDATUM", "Sterbedatum"),
-            ("STERBEORT", "Sterbeort"),
-            ("STERBEKANTON", "Sterbekanton"),
-            ("STERBELAND", "Sterbeland"),
-            ("TYPUS", "Typus"),
+            # Die Quelle nennt selbst, was Start und Ende bedeuten
+            # («Geburtsdatum», «Todesort»); feste Beschriftungen wären geraten.
+            ("STARTDATUM", artist.get("STARTDATUM_TYP") or "Startdatum"),
+            ("STARTORT", artist.get("STARTORT_TYP") or "Startort"),
+            ("ENDDATUM", artist.get("ENDDATUM_TYP") or "Enddatum"),
+            ("ENDORT", artist.get("ENDORT_TYP") or "Endort"),
+            ("PERSONENART", "Personenart"),
             ("VITAZEILE", "Kurzbiografie"),
             ("NUTZUNGSLIZENZ", "Lizenz"),
             ("GND", "GND"),
-            ("HLS_ID", "HLS-ID"),
-            ("SIKART_LINK", "SIKART-Eintrag"),
+            ("HLS", "HLS"),
+            ("WIKIDATA", "Wikidata"),
+            ("PERMALINK", "SIKART-Eintrag"),
             ("WEBSITE", "Website"),
         ]
         for field, label in field_map:
@@ -2443,7 +2482,7 @@ async def heritage_cross_search(
                     params={"resource_id": SIKART_RESOURCE_ID, "q": q, "limit": n},
                 )
             )
-            records = _ckan_result(resp.json(), "datastore_search", "records")["records"]
+            records, _ = _sikart_records(resp.json())
             return {
                 "source": "SIK-ISEA",
                 "label": "Künstler·innen",
@@ -2568,7 +2607,7 @@ async def heritage_cross_search(
             if src == "SIK-ISEA":
                 full = _artist_full_name(item)
                 span = _artist_lifespan(item)
-                canton = (item.get("GEBURTSKANTON") or "").strip()
+                canton = _artist_canton(item)
                 dating = f" ({span})" if span else ""
                 ctxt = f" · {canton}" if canton else ""
                 lines.append(f"- `[{src}]` **{full}**{dating}{ctxt}")
@@ -3341,10 +3380,10 @@ Datensatz umfasst rund 17'000 Einträge mit den biografischen Grunddaten zu
 historischen und zeitgenössischen Kunstschaffenden.
 
 ## Verfügbare Daten
-- Name, Vorname, Namensvarianten
-- Lebensdaten (Geburts-/Sterbejahr, -datum, -ort, -kanton, -land)
+- Name, SIKART-ID
+- Lebensdaten (Datum und Ort von Geburt und Tod, Kanton oder Land im Ort)
 - Kurzbiografie (`VITAZEILE`, enthält oft die Berufsbezeichnung)
-- Verknüpfungen: SIKART-Eintrag, GND, HLS-ID
+- Verknüpfungen: SIKART-Eintrag, GND, HLS, Wikidata
 
 ## API-Zugang
 - Quelle:        opendata.swiss — Datensatz «kuenstlernamen-aus-sikart-lexikon-zur-kunst-in-der-schweiz»
@@ -3357,7 +3396,7 @@ historischen und zeitgenössischen Kunstschaffenden.
 | Tool                      | Funktion                                  |
 |---------------------------|-------------------------------------------|
 | `heritage_search_artists` | Künstler·innen suchen (Name, Ort/Kanton)  |
-| `heritage_get_artist`     | Detaildaten zu einer Künstler·in (HAUPTNR)|
+| `heritage_get_artist`     | Detaildaten zu einer Künstler·in (ID)     |
 | `heritage_cross_search`   | Suche über alle drei Quellen              |
 
 ## Demo-Abfragen
