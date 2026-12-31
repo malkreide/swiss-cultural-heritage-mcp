@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   die SIKART selbst liefert. Bisher standen sie nur im Profil und in der
   JSON-Ausgabe. Fehlende Links fallen weg.
 
+## [0.6.2] - 2026-12-31
+
+Wichtigster Punkt: Die SIKART-Werkzeuge liefern wieder Namen, IDs und Profile.
+Wer in der JSON-Ansicht alte Feldnamen wie `HAUPTNR` liest, muss umstellen: Die
+Quelle hat sie umbenannt, der Server reicht sie unverändert durch.
+
 ### Fixed
 
 - **SIKART zeigt wieder Namen, IDs und Profile.** Die Quelle hat zwischen dem
