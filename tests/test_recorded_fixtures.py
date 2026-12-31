@@ -101,7 +101,7 @@ def _detail_eingabe(name: str) -> dict[str, Any]:
     """Die Eingabe eines Einzelabrufs, aus der Aufzeichnung der Suche gelesen."""
     if name == "artist_detail":
         zeilen = fixture_json("artists_1.json")["result"]["records"]
-        return {"artist_id": str(zeilen[0]["HAUPTNR"])}
+        return {"artist_id": str(zeilen[0][server.SIKART_ID_FIELD])}
     if name == "publication":
         # Aus der SRU-Aufzeichnung, ueber denselben Parser wie im Betrieb: SRU
         # nennt eine MMS-ID, `GetRecord` will eine OAI-ID. Eine hier
@@ -454,3 +454,34 @@ async def test_die_quersuche_bekommt_von_der_nb_wieder_etwas(quelle):
     ergebnis = str(await _fahre("cross_search"))
     assert "## NB" in ergebnis, ergebnis[:400]
     assert "⚠️ Fehler" not in ergebnis, ergebnis[:400]
+
+
+# --------------------------------------------------------------------------
+# Fund: SIKART hat zwischen dem 20.09. und dem 31.12.2026 seine Spalten umbenannt
+# --------------------------------------------------------------------------
+async def test_sikart_suche_nennt_name_id_kanton_und_link(quelle):
+    """Ohne die neuen Spalten stand hier «(Unbekannt)» und als ID «—»."""
+    erster = fixture_json("artists_1.json")["result"]["records"][0]
+    ergebnis = str(await _fahre("artists"))
+    assert f"## {erster['VORNAME_NACHNAME']}" in ergebnis
+    assert f"**SIKART-ID:** `{erster['ID']}`" in ergebnis
+    assert "**Kanton:** GR" in ergebnis
+    assert f"[SIKART-Eintrag]({erster['PERMALINK']})" in ergebnis
+    assert "(Unbekannt)" not in ergebnis
+
+
+async def test_sikart_detail_filtert_numerisch_nach_id_und_zeigt_die_normdaten(quelle):
+    erster = fixture_json("artist_detail_1.json")["result"]["records"][0]
+    ergebnis = str(await _fahre("artist_detail"))
+    assert json.loads(quelle[-1].url.params["filters"]) == {"ID": erster["ID"]}
+    assert f"# {erster['VORNAME_NACHNAME']}" in ergebnis
+    assert f"**{erster['STARTORT_TYP']}:** {erster['STARTORT']}" in ergebnis
+    for feld in ("GND", "HLS", "WIKIDATA", "PERMALINK"):
+        assert erster[feld] in ergebnis, feld
+
+
+async def test_cross_search_nennt_sikart_personen_mit_name(quelle):
+    erster = fixture_json("cross_search_1.json")["result"]["records"][0]
+    ergebnis = str(await _fahre("cross_search"))
+    assert f"**{erster['VORNAME_NACHNAME']}**" in ergebnis
+    assert "· ZH" in ergebnis

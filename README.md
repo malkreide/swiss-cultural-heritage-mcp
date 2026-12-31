@@ -167,7 +167,7 @@ For container deployments (Docker / Kubernetes / Cloud Run): the repository ship
 | Tool | Description |
 |------|-------------|
 | `heritage_search_artists` | Search ~17,000 Swiss artists (SIKART) by name or place |
-| `heritage_get_artist` | Full artist profile by SIKART ID (HAUPTNR) |
+| `heritage_get_artist` | Full artist profile by SIKART ID |
 
 ### Nationalmuseum (SNM)
 

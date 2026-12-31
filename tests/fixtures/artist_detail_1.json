@@ -3,7 +3,7 @@
   "success": true,
   "result": {
     "filters": {
-      "HAUPTNR": "4005571"
+      "ID": 4005571
     },
     "include_total": true,
     "limit": 1,
@@ -12,33 +12,28 @@
     "total_estimation_threshold": null,
     "records": [
       {
-        "_id": 5893,
-        "HAUPTNR": "4005571",
-        "NUTZUNGSLIZENZ": "Nutzungslizenz: CC-BY-NC-SA",
-        "BEREICH": "Person",
-        "TYPUS": "Künstler",
-        "NAMIDENT": "Giacometti, Diego",
-        "NAME": "Giacometti",
-        "VORNAME": "Diego",
-        "NAMENSZUSATZ": null,
-        "GEBURTSJAHR": "1902",
-        "GEBURTSDATUM": "15.11.1902",
-        "GEBURTSORT": "Borgonovo",
-        "GEBURTSKANTON": "GR",
-        "GEBURTSLAND": "CH",
-        "STERBEJAHR": "1985",
-        "STERBEDATUM": "15.7.1985",
-        "STERBEORT": "Paris",
-        "STERBEKANTON": null,
-        "STERBELAND": "F",
-        "LEBENSDATEN": "* 15.11.1902 Borgonovo, + 15.7.1985 Paris",
+        "_id": 4619,
+        "NUTZUNGSLIZENZ": "Nutzungslizenz: CC0",
+        "ID": 4005571,
+        "PERMALINK": "https://recherche.sik-isea.ch/sik:person-4005571",
+        "NACHNAME_VORNAME": "Giacometti, Diego",
+        "VORNAME_NACHNAME": "Diego Giacometti",
+        "PERSONENART": "Person",
         "VITAZEILE": "Créateur de meubles et sculpteur animalier actif à Paris. Frère et assistant d'Alberto Giacometti",
-        "GND": "118814761",
-        "HLS_ID": "22397",
-        "SIKART_LINK": "https://recherche.sik-isea.ch/de/sik:person-4005571/in/sikisea/actor/list",
-        "BEARBEITUNGSTIEFE": "***",
+        "LEBENSDATEN": "∗ 15.11.1902 Borgonovo,† 15.7.1985 Paris",
+        "STARTDATUM_TYP": "Geburtsdatum",
+        "STARTDATUM": "15.11.1902",
+        "ENDDATUM_TYP": "Todesdatum",
+        "ENDDATUM": "15.7.1985",
+        "STARTORT_TYP": "Geburtsort",
+        "STARTORT": "Borgonovo (GR)",
+        "ENDORT_TYP": "Todesort",
+        "ENDORT": "Paris (FRA)",
         "WEBSITE": null,
-        "DOK": "1"
+        "WIKIDATA": "http://www.wikidata.org/entity/Q116714",
+        "GND": "https://d-nb.info/gnd/118814761",
+        "HLS": "https://hls-dhs-dss.ch/de/articles/022397",
+        "DOK": 1
       }
     ],
     "fields": [
@@ -47,17 +42,20 @@
         "type": "int"
       },
       {
-        "id": "HAUPTNR",
+        "id": "NUTZUNGSLIZENZ",
         "type": "text"
       },
       {
-        "id": "NUTZUNGSLIZENZ",
-        "type": "text"
+        "id": "ID",
+        "type": "numeric",
+        "info": {
+          "type_override": "numeric"
+        }
       }
     ],
     "_links": {
-      "start": "/api/3/action/datastore_search?resource_id=ef3a9fd2-2fb3-49ee-bfba-75d58e40b2ea&filters=%7B%22HAUPTNR%22%3A+%224005571%22%7D&limit=1",
-      "next": "/api/3/action/datastore_search?resource_id=ef3a9fd2-2fb3-49ee-bfba-75d58e40b2ea&filters=%7B%22HAUPTNR%22%3A+%224005571%22%7D&limit=1&offset=1"
+      "start": "/api/3/action/datastore_search?resource_id=ef3a9fd2-2fb3-49ee-bfba-75d58e40b2ea&filters=%7B%22ID%22%3A+4005571%7D&limit=1",
+      "next": "/api/3/action/datastore_search?resource_id=ef3a9fd2-2fb3-49ee-bfba-75d58e40b2ea&filters=%7B%22ID%22%3A+4005571%7D&limit=1&offset=1"
     },
     "total": 1,
     "total_was_estimated": false

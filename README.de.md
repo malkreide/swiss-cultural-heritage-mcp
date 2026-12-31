@@ -168,7 +168,7 @@ Für Container-Deployments (Docker / Kubernetes / Cloud Run): Das Repository ent
 | Tool | Beschreibung |
 |------|-------------|
 | `heritage_search_artists` | ~17'000 Künstler·innen (SIKART) nach Name oder Ort suchen |
-| `heritage_get_artist` | Vollständiges Künstler·innen-Profil nach SIKART-ID (HAUPTNR) |
+| `heritage_get_artist` | Vollständiges Künstler·innen-Profil nach SIKART-ID |
 
 ### Nationalmuseum (SNM)
 

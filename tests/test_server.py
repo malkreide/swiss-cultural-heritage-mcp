@@ -42,6 +42,7 @@ from swiss_cultural_heritage_mcp.server import (
     ResponseFormat,
     ResultEnvelope,
     Settings,
+    _artist_canton,
     _assert_allowed,
     _date_passes,
     _extract_resumption_token,
@@ -71,74 +72,63 @@ from swiss_cultural_heritage_mcp.server import (
 
 # ─────────────────────────── Fixtures ──────────────────────────────────────────
 
-# CKAN DataStore-Antwort der SIKART-Künstlerressource (Feldnamen wie im echten Datensatz).
+# CKAN DataStore-Antwort der SIKART-Künstlerressource. Spaltennamen nach der
+# Live-Antwort vom 31.12.2026; die Werte sind erfunden bzw. verkürzt.
 MOCK_SIKART_DATASTORE = {
     "success": True,
     "result": {
         "resource_id": SIKART_RESOURCE_ID,
         "total": 2,
-        "fields": [
-            {"id": "_id", "type": "int"},
-            {"id": "HAUPTNR", "type": "text"},
-            {"id": "NAME", "type": "text"},
-            {"id": "VORNAME", "type": "text"},
-        ],
         "records": [
             {
                 "_id": 1,
-                "HAUPTNR": "4000123",
-                "NAME": "Hodler",
-                "VORNAME": "Ferdinand",
-                "NAMIDENT": "Hodler, Ferdinand",
-                "GEBURTSJAHR": "1853",
-                "GEBURTSDATUM": "14.3.1853",
-                "GEBURTSORT": "Bern",
-                "GEBURTSKANTON": "BE",
-                "GEBURTSLAND": "CH",
-                "STERBEJAHR": "1918",
-                "STERBEDATUM": "19.5.1918",
-                "STERBEORT": "Genf",
-                "STERBEKANTON": "GE",
-                "STERBELAND": "CH",
-                "LEBENSDATEN": "* 14.3.1853 Bern, + 19.5.1918 Genf",
+                "ID": 4000123,
+                "NACHNAME_VORNAME": "Hodler, Ferdinand",
+                "VORNAME_NACHNAME": "Ferdinand Hodler",
+                "PERSONENART": "Person",
                 "VITAZEILE": "Maler. Landschaften, Figurenbilder, Historienbilder.",
-                "TYPUS": "Künstler",
-                "NUTZUNGSLIZENZ": "Nutzungslizenz: CC-BY-NC-SA",
-                "GND": "118552155",
-                "HLS_ID": None,
+                "LEBENSDATEN": "∗ 14.3.1853 Bern,† 19.5.1918 Genf",
+                "STARTDATUM_TYP": "Geburtsdatum",
+                "STARTDATUM": "14.3.1853",
+                "ENDDATUM_TYP": "Todesdatum",
+                "ENDDATUM": "19.5.1918",
+                "STARTORT_TYP": "Geburtsort",
+                "STARTORT": "Bern (BE)",
+                "ENDORT_TYP": "Todesort",
+                "ENDORT": "Genf (GE)",
+                "NUTZUNGSLIZENZ": "Nutzungslizenz: CC0",
+                "GND": "https://d-nb.info/gnd/118552155",
+                "HLS": None,
                 "WEBSITE": None,
-                "SIKART_LINK": "https://recherche.sik-isea.ch/de/sik:person-4000123/in/sikisea/actor/list",
+                "PERMALINK": "https://recherche.sik-isea.ch/sik:person-4000123",
             },
             {
                 "_id": 2,
-                "HAUPTNR": "4000456",
-                "NAME": "Taeuber-Arp",
-                "VORNAME": "Sophie",
-                "NAMIDENT": "Taeuber-Arp, Sophie",
-                "GEBURTSJAHR": "1889",
-                "GEBURTSDATUM": "19.1.1889",
-                "GEBURTSORT": "Davos",
-                "GEBURTSKANTON": "GR",
-                "GEBURTSLAND": "CH",
-                "STERBEJAHR": "1943",
-                "STERBEDATUM": "13.1.1943",
-                "STERBEORT": "Zürich",
-                "STERBEKANTON": "ZH",
-                "STERBELAND": "CH",
-                "LEBENSDATEN": "* 19.1.1889 Davos, + 13.1.1943 Zürich",
+                "ID": 4000456,
+                "NACHNAME_VORNAME": "Taeuber-Arp, Sophie",
+                "VORNAME_NACHNAME": "Sophie Taeuber-Arp",
+                "PERSONENART": "Person",
                 "VITAZEILE": "Malerin, Bildhauerin, Textilkünstlerin, Tänzerin.",
-                "TYPUS": "Künstlerin",
-                "NUTZUNGSLIZENZ": "Nutzungslizenz: CC-BY-NC-SA",
-                "GND": "118620916",
-                "HLS_ID": None,
+                "LEBENSDATEN": "∗ 19.1.1889 Davos,† 13.1.1943 Zürich",
+                "STARTDATUM_TYP": "Geburtsdatum",
+                "STARTDATUM": "19.1.1889",
+                "ENDDATUM_TYP": "Todesdatum",
+                "ENDDATUM": "13.1.1943",
+                "STARTORT_TYP": "Geburtsort",
+                "STARTORT": "Davos (GR)",
+                "ENDORT_TYP": "Todesort",
+                "ENDORT": "Zürich (ZH)",
+                "NUTZUNGSLIZENZ": "Nutzungslizenz: CC0",
+                "GND": "https://d-nb.info/gnd/118620916",
+                "HLS": None,
                 "WEBSITE": None,
-                "SIKART_LINK": "https://recherche.sik-isea.ch/de/sik:person-4000456/in/sikisea/actor/list",
+                "PERMALINK": "https://recherche.sik-isea.ch/sik:person-4000456",
             },
         ],
     },
 }
 
-# Einzelresultat (datastore_search mit filters auf HAUPTNR) für heritage_get_artist.
+# Einzelresultat (datastore_search mit filters auf ID) für heritage_get_artist.
 MOCK_SIKART_ONE = {
     "success": True,
     "result": {
@@ -754,7 +744,7 @@ class TestHeritageSIKISEA:
 
         assert isinstance(result, ResultEnvelope)
         assert result.total == 2
-        assert result.results[0]["NAME"] == "Hodler"
+        assert result.results[0]["VORNAME_NACHNAME"] == "Ferdinand Hodler"
         assert result.source.name == "SIK-ISEA / SIKART"
         assert result.source.license
 
@@ -825,6 +815,39 @@ class TestHeritageSIKISEA:
             # OBS-001: a handled upstream error raises (→ isError), not a plain string
             with pytest.raises(ToolError, match="nicht gefunden"):
                 await heritage_get_artist(params)
+
+    @pytest.mark.asyncio
+    async def test_get_artist_non_numeric_id_raises_without_request(self):
+        with respx.mock(assert_all_called=False) as router:
+            route = router.get(f"{CKAN_API}/datastore_search")
+            with pytest.raises(ToolError, match="Ungültige SIKART-ID.*heritage_search_artists"):
+                await heritage_get_artist(ArtistDetailInput(artist_id="Hodler"))
+        assert not route.called
+
+    @pytest.mark.asyncio
+    async def test_renamed_id_column_is_an_error_not_an_unknown_artist(self):
+        alt = {
+            "success": True,
+            "result": {"total": 1, "records": [{"_id": 1, "HAUPTNR": "4000123", "NAME": "Hodler"}]},
+        }
+        with respx.mock:
+            respx.get(f"{CKAN_API}/datastore_search").mock(
+                return_value=httpx.Response(200, json=alt)
+            )
+            with pytest.raises(ToolError, match="Schema geändert.*HAUPTNR"):
+                await heritage_search_artists(ArtistSearchInput(query="Hodler"))
+
+    @pytest.mark.parametrize(
+        ("rec", "kanton"),
+        [
+            ({"STARTORT": "Davos (GR)", "ENDORT": "Zürich (ZH)"}, "GR"),
+            ({"STARTORT": "Paris (FRA)", "ENDORT": "Chur (GR)"}, "GR"),
+            ({"STARTORT": "Paris (FRA)", "ENDORT": None}, ""),
+            ({"STARTORT": "Irgendwo (XX)"}, ""),
+        ],
+    )
+    def test_canton_is_read_from_the_place(self, rec, kanton):
+        assert _artist_canton(rec) == kanton
 
 
 class TestHeritageSNM:
@@ -1999,6 +2022,14 @@ class TestLiveSIKISEA:
         params = ArtistSearchInput(query="Hodler", limit=3)
         result = await heritage_search_artists(params)
         assert "Fehler" not in result
+        assert "Hodler" in result
+        assert "(Unbekannt)" not in result
+
+    @pytest.mark.asyncio
+    async def test_live_get_artist(self):
+        """Ohne diesen Test blieb der Spaltenwechsel nachts unsichtbar."""
+        result = await heritage_get_artist(ArtistDetailInput(artist_id="4005571"))
+        assert "Diego Giacometti" in result
 
     @pytest.mark.asyncio
     async def test_live_search_by_region(self):
