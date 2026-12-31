@@ -1411,6 +1411,25 @@ def _artist_canton(rec: dict) -> str:
     return ""
 
 
+def _artist_links(rec: dict) -> str:
+    """Links eines SIKART-Records auf einer Zeile; leere Felder fallen weg.
+
+    Die Quelle liefert Wikidata, GND und HLS (Historisches Lexikon der Schweiz)
+    als volle URLs. Es wird nichts nachgeschlagen und nichts ergänzt.
+    """
+    links = []
+    for field, label in (
+        ("PERMALINK", "SIKART-Eintrag"),
+        ("WIKIDATA", "Wikidata"),
+        ("GND", "GND"),
+        ("HLS", "HLS"),
+    ):
+        url = (rec.get(field) or "").strip()
+        if url:
+            links.append(f"[{label}]({url})")
+    return " · ".join(links)
+
+
 class ArtistSearchInput(BaseModel):
     """Input für die SIKART-Künstler·innen-Suche."""
 
@@ -1548,9 +1567,9 @@ async def heritage_search_artists(params: ArtistSearchInput) -> ResultEnvelope |
             vita = (rec.get("VITAZEILE") or "").strip()
             if vita:
                 lines.append(f"*{vita}*")
-            link = (rec.get("PERMALINK") or "").strip()
-            if link:
-                lines.append(f"[SIKART-Eintrag]({link})")
+            links = _artist_links(rec)
+            if links:
+                lines.append(links)
             lines.append("")
 
         if (params.offset + len(records)) < total:
