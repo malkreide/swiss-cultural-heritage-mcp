@@ -470,6 +470,25 @@ async def test_sikart_suche_nennt_name_id_kanton_und_link(quelle):
     assert "(Unbekannt)" not in ergebnis
 
 
+async def test_sikart_suche_verlinkt_wikidata_gnd_und_hls(quelle):
+    """Die Links stehen in der Liste, nicht erst im Profil."""
+    records = fixture_json("artists_1.json")["result"]["records"]
+    ergebnis = str(await _fahre("artists"))
+    for rec in records:
+        for feld, label in (("WIKIDATA", "Wikidata"), ("GND", "GND"), ("HLS", "HLS")):
+            assert rec[feld], f"Fixture ohne {feld} prüft nichts"
+            assert f"[{label}]({rec[feld]})" in ergebnis
+
+
+def test_sikart_links_lassen_leere_felder_weg():
+    """Aufgezeichneter Fall: Felix Maspoli hat weder GND noch HLS."""
+    records = fixture_json("cross_search_1.json")["result"]["records"]
+    rec = next(r for r in records if not r["GND"] and not r["HLS"])
+    assert server._artist_links(rec) == (
+        f"[SIKART-Eintrag]({rec['PERMALINK']}) · [Wikidata]({rec['WIKIDATA']})"
+    )
+
+
 async def test_sikart_detail_filtert_numerisch_nach_id_und_zeigt_die_normdaten(quelle):
     erster = fixture_json("artist_detail_1.json")["result"]["records"][0]
     ergebnis = str(await _fahre("artist_detail"))

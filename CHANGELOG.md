@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Die SIKART-Suche verlinkt Wikidata, GND und HLS.** `heritage_search_artists`
+  zeigt in der Markdown-Ansicht neben dem SIKART-Eintrag die Normdaten-Links,
+  die SIKART selbst liefert. Bisher standen sie nur im Profil und in der
+  JSON-Ausgabe. Fehlende Links fallen weg.
+
 ## [0.6.2] - 2026-12-31
 
 Wichtigster Punkt: Die SIKART-Werkzeuge liefern wieder Namen, IDs und Profile.
